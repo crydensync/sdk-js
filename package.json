@@ -13,14 +13,16 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs && tsc --emitDeclarationOnly --outDir dist"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/crydensync/sdk-js"
+    "url": "git+https://github.com/crydensync/sdk-js.git"
   },
   "devDependencies": {
     "typescript": "^5",
