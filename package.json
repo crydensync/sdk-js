@@ -1,6 +1,6 @@
 {
   "name": "@crydensync/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript/TypeScript SDK for CrydenSync's HTTP API",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -25,7 +25,7 @@
     "url": "git+https://github.com/crydensync/sdk-js.git"
   },
   "devDependencies": {
-    "typescript": "^5",
-    "tsup": "^8"
+    "tsup": "^8",
+    "typescript": "^5"
   }
 }
