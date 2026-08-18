@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-smoketest:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: api
+          POSTGRES_PASSWORD: api_test
+          POSTGRES_DB: api_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout sdk-js
+        uses: actions/checkout@v4
+        with:
+          path: sdk-js
+
+      # The SDK has nothing to test against on its own — it's a thin
+      # client. CI checks out the real api repo as a sibling directory
+      # so the smoke test runs against an actual live server, not a
+      # mock — same principle as every other repo in this ecosystem:
+      # prove it against something real, not assumed.
+      - name: Checkout api
+        uses: actions/checkout@v4
+        with:
+          repository: crydensync/api
+          path: api
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install postgresql-client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run api's migrations
+        run: |
+          for f in migrations/*.up.sql; do
+            psql "$DATABASE_URL" -f "$f"
+          done
+        working-directory: api
+        env:
+          DATABASE_URL: postgres://api:api_test@localhost:5432/api_test?sslmode=disable
+
+      - name: Start api server
+        run: |
+          go build -o api_server .
+          ./api_server &
+          sleep 2
+        working-directory: api
+        env:
+          DATABASE_URL: postgres://api:api_test@localhost:5432/api_test?sslmode=disable
+          JWT_SECRET: ci-test-secret-not-for-prod
+          CORS_ORIGINS: http://localhost:5173
+          PORT: 8080
+
+      - name: Install SDK dependencies
+        run: npm install
+        working-directory: sdk-js
+
+      - name: Type-check
+        run: npx tsc --noEmit
+        working-directory: sdk-js
+
+      - name: Build
+        run: npm run build
+        working-directory: sdk-js
+
+      - name: Run smoke test against the live api server
+        run: node smoketest/main.mjs http://localhost:8080
+        working-directory: sdk-js
