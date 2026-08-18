@@ -1,85 +1,65 @@
-# @crydensync/sdk-js - JavaScript SDK
+# @crydensync/sdk
 
-<div align="center">
+JavaScript/TypeScript SDK for [CrydenSync](https://github.com/crydensync/cryden)'s HTTP API. Works in browsers and Node — thin `fetch` wrapper, no dependencies.
 
-[![Status](https://img.shields.io/badge/status-planning-yellow)]()
-[![License](https://img.shields.io/badge/license-MIT-blue)]()
-[![Go Version](https://img.shields.io/badge/go-1.21+-blue)]()
+## Install
 
-</div>
+```bash
+npm install @crydensync/sdk
+```
 
-## 🔗 Quick Links
-- [Documentation](https://docs.crydensync.com)
-- [GitHub Organization](https://github.com/crydensync)
-- [Core Repository](https://github.com/crydensync/cryden)
-- [Report Bug](https://github.com/crydensync/cryden/issues)
-- [Discord Community](https://discord.gg/crydensync) (coming soon)
+## Usage
 
-## 🎯 Purpose
-First-class JavaScript/TypeScript experience for CrydenSync.
+```ts
+import { Cryden, CrydenError } from "@crydensync/sdk";
 
-## 📊 Status
-- **Phase**: Planning
-- **Progress**: 0%
-- **Target**: After api v1.0.0
+const cryden = new Cryden({ baseUrl: "https://auth.yourapp.com" });
 
-## 🗺️ Roadmap
+await cryden.signUp("devray@example.com", "SecurePass123!");
+await cryden.login("devray@example.com", "SecurePass123!");
 
-### v1.0.0
-- [ ] TypeScript support
-- [ ] Promise-based API
-- [ ] Node.js support
-- [ ] Browser support
-- [ ] React hooks
+// Auto-refreshes on an expired access token and retries once —
+// you never manually manage token refresh.
+const sessions = await cryden.listSessions();
 
-### v1.1.0
-- [ ] Vue composables
-- [ ] Svelte stores
-- [ ] Native ESM/CJS
+try {
+  await cryden.login(email, password);
+} catch (err) {
+  if (err instanceof CrydenError) {
+    switch (err.code) {
+      case "invalid_credentials": /* ... */ break;
+      case "account_locked": /* ... */ break;
+      case "rate_limited": /* ... */ break;
+    }
+  }
+}
+```
 
-## 🔧 Development
+## Token storage
+
+Defaults to `localStorage` in a browser, an in-memory `Map` elsewhere (Node, SSR). Pass your own adapter for anything else (React Native, `sessionStorage`, encrypted storage):
+
+```ts
+const cryden = new Cryden({
+  baseUrl: "...",
+  storage: myCustomAdapter, // implements StorageAdapter: get/set/remove
+});
+```
+
+## Behavior worth knowing
+
+- `changePassword` clears locally stored tokens after success — the engine just revoked every session including the current one, so this matches real behavior, not an SDK choice.
+- `confirmEmailChange` requires no authentication — matches the API, since the user may click the link from an email client with no active session.
+- A failed silent refresh (expired or **reused** refresh token) clears stored tokens automatically. Catch the resulting error and redirect to login — the SDK doesn't retry beyond one refresh attempt.
+
+## Development
+
 ```bash
 npm install
-npm run build
-npm test
+npm run build          # tsup for ESM/CJS bundles + tsc for type declarations
+node smoketest/main.mjs http://localhost:8080   # run against a live api instance
 ```
 
-📦 Usage
+## License
 
-```javascript
-import { Cryden } from '@crydensync/sdk-js';
-
-const cryden = new Cryden('https://api.crydensync.com');
-const user = await cryden.auth.signUp(email, password);
-```
-
-🔗 Dependencies
-
-· api HTTP endpoints
-
-## 🆘 Getting Help
-
-- **Documentation**: [docs.crydensync.com](https://docs.crydensync.com)
-- **Issues**: [GitHub Issues](https://github.com/crydensync/cryden/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/crydensync/cryden/discussions)
-- **Discord**: [Join our server](https://discord.gg/crydensync) (coming soon)
-
-## 🤝 Contributing
-
-We welcome contributions! Please:
-
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md)
-2. Check [open issues](https://github.com/crydensync/cryden/issues)
-3. Join [Discord](https://discord.gg/crydensync)
-
-**Current needs:**
-- 🐛 Bug hunters
-- 📝 Documentation writers
-- 🧪 Testers
-- 💡 Feature ideas
-
-## 📄 License
-
-MIT © [CrydenSync](https://github.com/crydensync)
-
-**This is open source software. Use it freely, modify it, share it.**
+MIT
