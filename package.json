@@ -1,0 +1,29 @@
+{
+  "name": "@crydensync/sdk",
+  "version": "0.1.0",
+  "description": "JavaScript/TypeScript SDK for CrydenSync's HTTP API",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs && tsc --emitDeclarationOnly --outDir dist"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/crydensync/sdk-js"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "tsup": "^8"
+  }
+}
